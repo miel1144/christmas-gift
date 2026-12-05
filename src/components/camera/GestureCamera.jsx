@@ -164,7 +164,7 @@ export default function GestureCamera({ sceneRef, onHeart, onClose }) {
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="cam-title" onClick={(e) => e.stopPropagation()}>
             <h2 className="panel-title" id="cam-title">[ gestos con la cámara ]</h2>
             <p className="msg">
-              Haz la intro con la mano en vez de con las teclas. La imagen no sale de tu navegador:
+              Haz la intro con la mano en vez de con las teclas o los botones. La imagen no sale de tu navegador:
               el reconocimiento de la mano se hace aquí mismo y no se graba ni se envía nada.
             </p>
             <ol className="cam-guide">

@@ -162,6 +162,7 @@ export default function RoomView({ roomId }) {
         controlRef={sceneRef}
       />
       <TopBar
+        collapsible
         left={
           <>
             <button className="link" onClick={() => navigate('/')}>← salas</button>
@@ -183,13 +184,35 @@ export default function RoomView({ roomId }) {
         </button>
       </TopBar>
 
-      <div className="dock">
-        <button className="btn ghost" onClick={() => setCamera((c) => !c)} aria-pressed={camera}>
-          {camera ? 'cámara · on' : 'gestos'}
-        </button>
-        <button className="btn" onClick={() => toggle('gifts')}>
-          regalos{pending > 0 ? ` · ${pending} para ti` : ''}
-        </button>
+      {/* Abajo: acciones y la ayuda apiladas, así nunca se pisan. */}
+      <div className="bottom-ui">
+        <div className="dock">
+          {/* En pantallas táctiles no hay teclas 1 · 2 · 3 · R: los mismos pasos, en botones. */}
+          <div className="steps touch-only" role="group" aria-label="Pasos de la intro">
+            {[0, 1, 2].map((i) => (
+              <button key={i} className="btn ghost step" onClick={() => sceneRef.current?.trigger?.(i)} aria-label={`Paso ${i + 1} de la intro`}>
+                {i + 1}
+              </button>
+            ))}
+            <button className="btn ghost step" onClick={() => sceneRef.current?.restart?.()} aria-label="Repetir la intro" title="Repetir la intro">
+              ↺
+            </button>
+          </div>
+          <div className="dock-actions">
+            <button className="btn ghost" onClick={() => setCamera((c) => !c)} aria-pressed={camera}>
+              {camera ? 'cámara · on' : 'gestos'}
+            </button>
+            <button className="btn" onClick={() => toggle('gifts')}>
+              regalos{pending > 0 ? ` · ${pending} para ti` : ''}
+            </button>
+          </div>
+        </div>
+        <p className="hint">
+          <span className="mouse-only">
+            clic en un regalo para abrirlo · arrastra los tuyos para moverlos · 1 · 2 · 3 pasos · R repetir · arrastra el fondo para girar · «gestos» para usar la cámara
+          </span>
+          <span className="touch-only">toca un regalo para abrirlo · arrastra los tuyos para moverlos · desliza el fondo para girar</span>
+        </p>
       </div>
 
       {panel === 'members' && (
@@ -220,7 +243,6 @@ export default function RoomView({ roomId }) {
       {letter && <LetterModal gift={letter} me={me} nameOf={nameOf} onOpened={refetchGifts} onClose={() => setLetter(null)} />}
       {toast && <div className="toast" role="status">{toast}</div>}
       {error && <div className="toast fail" role="alert">{error}</div>}
-      <p className="hint">clic en un regalo para abrirlo · arrastra los tuyos para moverlos · 1 · 2 · 3 pasos · R repetir · arrastra el fondo para girar · «gestos» para usar la cámara</p>
     </main>
   );
 }

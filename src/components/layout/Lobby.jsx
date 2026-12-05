@@ -81,7 +81,7 @@ function RoomList({ rooms }) {
       {rooms.map((r) => (
         <li key={r.id}>
           <button className="list-item" onClick={() => navigate(`/room/${r.id}`)}>
-            <span>{r.name}</span>
+            <span className="list-item-name" title={r.name}>{r.name}</span>
             <span className="tags">
               {r.myRole === 'admin' && <span className="tag">admin</span>}
               <span className="tag">{r.is_public ? 'pública' : 'privada'}</span>

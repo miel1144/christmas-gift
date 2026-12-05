@@ -26,6 +26,7 @@ import { createTreeScene } from '../../core/engine/scenes/tree';
  * `grid.anchor` (para colocar cosas a su alrededor).
  */
 const CLICK_SLOP = 5; // px que se puede mover el puntero y seguir contando como clic
+const TOUCH_SLOP = 14; // px alrededor del dedo en los que todavía se "acierta" un regalo
 
 export default function AsciiCanvas({
   className = '',
@@ -97,9 +98,28 @@ export default function AsciiCanvas({
       const rect = canvas.getBoundingClientRect();
       return renderer.toCell(e.clientX - rect.left, e.clientY - rect.top);
     };
+    // Con el dedo las celdas son diminutas (en un móvil, ~3 px): si el toque no cae justo
+    // encima de un regalo, se busca el más cercano dentro de TOUCH_SLOP píxeles.
     const giftAt = (e) => {
       const { col, row } = cellOf(e);
-      return scene.pick?.(col, row) ?? null;
+      const hit = scene.pick?.(col, row) ?? null;
+      if (hit || e.pointerType === 'mouse' || !scene.pick) return hit;
+      const rc = Math.ceil(TOUCH_SLOP / renderer.CW);
+      const rr = Math.ceil(TOUCH_SLOP / renderer.CH);
+      let best = null;
+      let bestD = Infinity;
+      for (let dy = -rr; dy <= rr; dy++) {
+        for (let dx = -rc; dx <= rc; dx++) {
+          const d = Math.hypot(dx * renderer.CW, dy * renderer.CH);
+          if (d > TOUCH_SLOP || d >= bestD) continue;
+          const id = scene.pick(col + dx, row + dy);
+          if (id) {
+            best = id;
+            bestD = d;
+          }
+        }
+      }
+      return best;
     };
     const draggable = (id) => Boolean(id && handlers.current.canDragGift?.(id) && scene.beginDrag);
 

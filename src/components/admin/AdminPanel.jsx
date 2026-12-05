@@ -139,12 +139,12 @@ export default function AdminPanel() {
                 <tbody>
                   {shownRooms.map((r) => (
                     <tr key={r.id}>
-                      <td>{r.name} <span className="tag">{r.isPublic ? 'pública' : 'privada'}</span></td>
-                      <td>{r.owner}</td>
-                      <td className="num">{r.members}</td>
-                      <td className="num">{r.gifts}</td>
-                      <td className="nowrap">{fmtDate(r.createdAt)}</td>
-                      <td><button className="link danger-link" disabled={busy} onClick={() => removeRoom(r)}>borrar</button></td>
+                      <td data-label="sala" className="cell-title">{r.name} <span className="tag">{r.isPublic ? 'pública' : 'privada'}</span></td>
+                      <td data-label="dueño">{r.owner}</td>
+                      <td data-label="miembros" className="num">{r.members}</td>
+                      <td data-label="regalos" className="num">{r.gifts}</td>
+                      <td data-label="creada" className="nowrap">{fmtDate(r.createdAt)}</td>
+                      <td className="cell-actions"><button className="link danger-link" disabled={busy} onClick={() => removeRoom(r)}>borrar</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -166,11 +166,11 @@ export default function AdminPanel() {
                 <tbody>
                   {shownUsers.map((u) => (
                     <tr key={u.id}>
-                      <td>{u.display_name}{u.id === meId && <span className="muted"> (tú)</span>}</td>
-                      <td className="muted">{u.email}</td>
-                      <td>{u.role === 'superadmin' ? <span className="tag new">superadmin</span> : <span className="tag">usuario</span>}</td>
-                      <td className="nowrap">{fmtDate(u.created_at)}</td>
-                      <td>
+                      <td data-label="usuario" className="cell-title">{u.display_name}{u.id === meId && <span className="muted"> (tú)</span>}</td>
+                      <td data-label="email" className="muted cell-email">{u.email}</td>
+                      <td data-label="rol">{u.role === 'superadmin' ? <span className="tag new">superadmin</span> : <span className="tag">usuario</span>}</td>
+                      <td data-label="alta" className="nowrap">{fmtDate(u.created_at)}</td>
+                      <td className="cell-actions">
                         {u.id !== meId && (
                           <button className="link" disabled={busy} onClick={() => toggleRole(u)}>
                             {u.role === 'superadmin' ? 'quitar superadmin' : 'hacer superadmin'}
