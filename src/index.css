@@ -306,6 +306,12 @@ body {
   background: rgba(255, 246, 216, 0.04);
   border-left: 2px solid var(--star);
 }
+.letter-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }
+.modal > .gift-dates { margin-top: -0.6rem; }
+
+/* Vista previa de un regalo en la lista: título (o de/para quién) y sus fechas debajo. */
+.gift-preview { display: flex; flex-direction: column; gap: 0.15rem; }
+.gift-preview-title { overflow-wrap: anywhere; }
 
 .toast {
   position: absolute;

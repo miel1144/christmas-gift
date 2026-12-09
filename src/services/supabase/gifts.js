@@ -10,7 +10,11 @@ const MESSAGES = {
 
 export function giftErrorMessage(error) {
   if (!error) return null;
-  if (error.code === '23514') return 'La carta es demasiado larga (máximo 5000 caracteres).';
+  if (error.code === '23514') {
+    return /title/.test(error.message ?? '')
+      ? 'El título es demasiado largo (máximo 60 caracteres).'
+      : 'La carta es demasiado larga (máximo 5000 caracteres).';
+  }
   return MESSAGES[error.message] ?? error.message ?? 'Error desconocido.';
 }
 
@@ -18,7 +22,7 @@ export function giftErrorMessage(error) {
 export async function listGifts(roomId) {
   const { data, error } = await supabase
     .from('gifts')
-    .select('id, sender_id, receiver_id, is_locked, color, position_x, position_y, opened_at, created_at')
+    .select('id, sender_id, receiver_id, is_locked, title, color, position_x, position_y, opened_at, created_at')
     .eq('workspace_id', roomId)
     .order('created_at');
   if (error) throw error;
@@ -26,7 +30,7 @@ export async function listGifts(roomId) {
 }
 
 /** Crea regalo y carta a la vez; la contraseña se hashea en el servidor. */
-export async function createGift({ roomId, receiverId, message, password, color, x, y }) {
+export async function createGift({ roomId, receiverId, title, message, password, color, x, y }) {
   const { data, error } = await supabase.rpc('create_gift', {
     p_workspace_id: roomId,
     p_receiver_id: receiverId,
@@ -35,6 +39,8 @@ export async function createGift({ roomId, receiverId, message, password, color,
     p_color: color,
     p_position_x: x,
     p_position_y: y,
+    // Solo si hay título: sin él, la llamada es la misma de antes de la migración.
+    ...(title?.trim() ? { p_title: title.trim() } : {}),
   });
   if (error) throw error;
   return data;

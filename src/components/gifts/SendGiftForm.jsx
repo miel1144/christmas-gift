@@ -4,11 +4,13 @@ import { GIFT_COLORS, placeGift } from '../../utils/giftSpec';
 import PasswordInput from '../ui/PasswordInput';
 
 const MAX = 5000;
+const TITLE_MAX = 60;
 
 /** Enviar un regalo: destinatario, carta, color y contraseña opcional. */
 export default function SendGiftForm({ room, gifts, members, me, onSent }) {
   const others = members.filter((m) => m.id !== me.id);
   const [receiverId, setReceiverId] = useState(others[0]?.id ?? '');
+  const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [color, setColor] = useState(GIFT_COLORS[0].hex);
   const [password, setPassword] = useState('');
@@ -27,7 +29,8 @@ export default function SendGiftForm({ room, gifts, members, me, onSent }) {
     try {
       const { x, y } = placeGift(gifts);
       const to = receiverId || others[0].id;
-      await createGift({ roomId: room.id, receiverId: to, message: message.trim(), password, color, x, y });
+      await createGift({ roomId: room.id, receiverId: to, title, message: message.trim(), password, color, x, y });
+      setTitle('');
       setMessage('');
       setPassword('');
       onSent(others.find((m) => m.id === to)?.name);
@@ -47,6 +50,12 @@ export default function SendGiftForm({ room, gifts, members, me, onSent }) {
             <option key={m.id} value={m.id}>{m.name}</option>
           ))}
         </select>
+      </label>
+
+      <label className="field">
+        <span>título <span className="muted">(opcional)</span></span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} placeholder={`de ${me.name ?? 'ti'}`} />
+        <span className="muted small">Se ve en la lista antes de abrir el regalo, también para el resto de la sala.</span>
       </label>
 
       <label className="field">

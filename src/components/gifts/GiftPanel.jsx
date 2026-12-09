@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { deleteGift, giftErrorMessage } from '../../services/supabase/gifts';
 import SendGiftForm from './SendGiftForm';
 import { useConfirm } from '../ui/useConfirm';
+import GiftDates from './GiftDates';
 
 /** Panel lateral de regalos: recibidos, enviados y formulario para enviar. */
 export default function GiftPanel({ room, gifts, members, me, nameOf, onRead, onChanged, onClose }) {
@@ -57,11 +58,14 @@ export default function GiftPanel({ room, gifts, members, me, nameOf, onRead, on
           <ul className="list">
             {received.map((g) => (
               <li key={g.id} className="list-row">
-                <span>
-                  <span className="swatch" style={{ background: g.color }} aria-hidden="true" />
-                  de {nameOf(g.sender_id)}
-                  {g.is_locked && <span className="tag">con clave</span>}
-                  {!g.opened_at && <span className="tag new">nuevo</span>}
+                <span className="gift-preview">
+                  <span className="gift-preview-title">
+                    <span className="swatch" style={{ background: g.color }} aria-hidden="true" />
+                    {g.title || `de ${nameOf(g.sender_id)}`}
+                    {g.is_locked && <span className="tag">con clave</span>}
+                    {!g.opened_at && <span className="tag new">nuevo</span>}
+                  </span>
+                  <GiftDates g={g} who={g.title ? `de ${nameOf(g.sender_id)}` : null} />
                 </span>
                 <button className="link" onClick={() => onRead(g)}>{g.opened_at ? 'leer' : 'abrir'}</button>
               </li>
@@ -76,10 +80,12 @@ export default function GiftPanel({ room, gifts, members, me, nameOf, onRead, on
           <ul className="list">
             {sent.map((g) => (
               <li key={g.id} className="list-row">
-                <span>
-                  <span className="swatch" style={{ background: g.color }} aria-hidden="true" />
-                  para {nameOf(g.receiver_id)}
-                  <span className="tag">{g.opened_at ? 'abierto' : 'sin abrir'}</span>
+                <span className="gift-preview">
+                  <span className="gift-preview-title">
+                    <span className="swatch" style={{ background: g.color }} aria-hidden="true" />
+                    {g.title || `para ${nameOf(g.receiver_id)}`}
+                  </span>
+                  <GiftDates g={g} who={g.title ? `para ${nameOf(g.receiver_id)}` : null} />
                 </span>
                 <span className="row">
                   <button className="link" onClick={() => onRead(g)}>ver carta</button>

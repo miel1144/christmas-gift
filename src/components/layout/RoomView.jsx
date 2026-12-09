@@ -80,7 +80,7 @@ export default function RoomView({ roomId }) {
     const g = gifts.find((x) => x.id === id);
     if (!g) return;
     if (g.receiver_id === me.id || g.sender_id === me.id) setLetter(g);
-    else showToast(`Regalo de ${nameOf(g.sender_id)} para ${nameOf(g.receiver_id)}`);
+    else showToast(`${g.title ? `«${g.title}» · ` : ''}Regalo de ${nameOf(g.sender_id)} para ${nameOf(g.receiver_id)}`);
   };
 
   // Corazón con las dos manos: abre mi regalo sin abrir más antiguo; si ya los abrí
@@ -240,7 +240,8 @@ export default function RoomView({ roomId }) {
         />
       )}
       {camera && <GestureCamera sceneRef={sceneRef} onHeart={onHeart} onClose={() => setCamera(false)} />}
-      {letter && <LetterModal gift={letter} me={me} nameOf={nameOf} onOpened={refetchGifts} onClose={() => setLetter(null)} />}
+      {/* La versión al día del regalo: al abrirlo, «abierto» aparece sin cerrar la carta. */}
+      {letter && <LetterModal gift={gifts.find((g) => g.id === letter.id) ?? letter} me={me} nameOf={nameOf} onOpened={refetchGifts} onClose={() => setLetter(null)} />}
       {toast && <div className="toast" role="status">{toast}</div>}
       {error && <div className="toast fail" role="alert">{error}</div>}
     </main>
