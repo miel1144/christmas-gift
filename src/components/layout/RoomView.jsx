@@ -190,11 +190,11 @@ export default function RoomView({ roomId }) {
           {/* En pantallas táctiles no hay teclas 1 · 2 · 3 · R: los mismos pasos, en botones. */}
           <div className="steps touch-only" role="group" aria-label="Pasos de la intro">
             {[0, 1, 2].map((i) => (
-              <button key={i} className="btn ghost step" onClick={() => sceneRef.current?.trigger?.(i)} aria-label={`Paso ${i + 1} de la intro`}>
+              <button key={i} className="btn ghost step" onClick={() => sceneRef.current?.play?.(i)} aria-label={`Paso ${i + 1} de la intro`}>
                 {i + 1}
               </button>
             ))}
-            <button className="btn ghost step" onClick={() => sceneRef.current?.restart?.()} aria-label="Repetir la intro" title="Repetir la intro">
+            <button className="btn ghost step" onClick={() => sceneRef.current?.restart?.('auto')} aria-label="Repetir la intro" title="Repetir la intro">
               ↺
             </button>
           </div>

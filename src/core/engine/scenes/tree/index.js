@@ -23,7 +23,7 @@ const DRAG_RG = [0.75, 1.5];
  * Escena del árbol con intro en 3 pasos:
  *   1. luz y disco · 2. árbol y estrella · 3. luces y regalos
  *
- * API: layout(grid) · render(buf, dt, t) · trigger(paso) · restart(modo?) ·
+ * API: layout(grid) · render(buf, dt, t) · trigger(paso) · play(paso) · restart(modo?) ·
  *      setGifts(specs) · pick(col, row) → id de regalo · nudge(dx) ·
  *      beginDrag(id, col, row) · dragTo(col, row) · endDrag() → { id, a, rg } · cancelDrag() ·
  *      hold(on) · started (pasos empezados, 0..3) · introDone
@@ -175,6 +175,16 @@ export function createTreeScene({ gifts: giftSpecs = [], onEvent } = {}) {
     },
 
     trigger(step) {
+      intro.trigger(step);
+    },
+
+    /**
+     * Para los botones y las teclas 1–3: si ese paso ya empezó (p. ej. la intro
+     * automática ya terminó), vuelve a empezar en manual y lo reproduce; así el
+     * paso pedido siempre se ve. trigger() solo arranca pasos pendientes.
+     */
+    play(step) {
+      if (intro.local(step) >= 0) this.restart('manual');
       intro.trigger(step);
     },
 

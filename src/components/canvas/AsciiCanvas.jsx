@@ -200,8 +200,8 @@ export default function AsciiCanvas({
     // Teclado: 1–3 pasos de la intro, R repetir. No interfiere si se escribe en un campo.
     const key = (e) => {
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')) return;
-      if (e.key >= '1' && e.key <= '3') scene.trigger?.(Number(e.key) - 1);
-      else if (e.key === 'r' || e.key === 'R') scene.restart?.();
+      if (e.key >= '1' && e.key <= '3') scene.play?.(Number(e.key) - 1);
+      else if (e.key === 'r' || e.key === 'R') scene.restart?.('auto');
     };
     window.addEventListener('keydown', key);
 
