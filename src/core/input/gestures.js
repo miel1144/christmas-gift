@@ -2,16 +2,18 @@
  * Gestos a partir de la pose y la posición de la mano fotograma a fotograma.
  *
  *   puño → abrir             paso 1 (luz y disco)
- *   subir la mano abierta    paso 2 (árbol y estrella)
+ *   dos puños → abrir        paso 2 (árbol y estrella)
  *   pellizco                 paso 3 (luces y regalos)
  *   índice de lado a lado    girar el árbol (continuo)
  *   índice arriba 1 s        repetir la intro (solo con la intro terminada)
  *   corazón con las 2 manos  abrir mi siguiente regalo
  *
- * update(t, m, pose, { introDone, heart }) devuelve una lista de eventos:
+ * update(t, m, pose, { introDone, heart, both }) devuelve una lista de eventos:
  *   { type: 'step', step } · { type: 'spin', dx } · { type: 'restart' } · { type: 'heart' }
  * y cada evento discreto lleva `label` para mostrarlo en pantalla.
- * Con dos manos en imagen se pasa m = null y `heart` dice si forman un corazón.
+ * Con dos manos en imagen se pasa m = null; `heart` dice si forman un corazón y
+ * `both` qué hacen juntas: 'fist' (dos puños), 'open' (las dos abiertas) u 'other'.
+ * Con una mano o ninguna, `both` = null.
  *
  * Coordenadas de imagen ya en espejo (0..1; y crece hacia abajo).
  */
@@ -25,7 +27,14 @@ const HOLD_POINT = 1; // índice arriba para repetir
 const HOLD_STILL = 0.1; // cuánto puede moverse la mano mientras se mantiene (imagen)
 const POSE_GAP = 0.15; // un fotograma suelto de otra pose no rompe una pose mantenida
 
-const RAISE = 0.25, RAISE_TIME = 1; // subir ≥ 25 % del alto en ≤ 1 s
+// Dos puños → abrir: con dos manos cuesta más coordinarse y el seguimiento parpadea,
+// así que se da más margen que con una.
+const FISTS_MIN = 0.2, FISTS_MAX = 2.5;
+const OPEN_BOTH_WITHIN = 0.7;
+const TWO_GAP = 0.4; // huecos tolerados mientras se mantienen los dos puños
+// Si hace poco había dos manos, una mano sola es casi siempre la otra que se perdió
+// un instante: su «puño → abrir» no cuenta (si no, los dos puños harían el paso 1).
+const TWO_HANDS_RECENT = 0.6;
 const PINCH_HOLD = 0.4;
 const HEART_HOLD = 0.4;
 const HEART_GAP = 0.4; // con dos manos el seguimiento parpadea más: se toleran huecos más largos
@@ -34,7 +43,7 @@ const SPIN_GAIN = 14; // cuánto empuja el giro (como arrastrar con el ratón)
 
 export const GESTURE_LABELS = {
   0: 'puño → abrir',
-  1: 'subir la mano',
+  1: 'dos puños → abrir',
   2: 'pellizco',
   restart: 'repetir',
   heart: 'corazón',
@@ -48,6 +57,9 @@ export function createGestureDetector() {
   let point = null; // { start, last, x, y, used }: índice arriba mantenido
   let pinch = null; // { start, last, used }
   let heart = null; // { start, last, used }
+  let fists = null; // { start, last }: los dos puños
+  let fistsReleased = null; // { dur, at }
+  let lastTwo = -Infinity; // último fotograma con dos manos
   let prevT = null;
 
   const ready = (t) => t - lastFire >= COOLDOWN;
@@ -72,10 +84,13 @@ export function createGestureDetector() {
       point = null;
       pinch = null;
       heart = null;
+      fists = null;
+      fistsReleased = null;
+      lastTwo = -Infinity;
       prevT = null;
     },
 
-    update(t, m, pose, { introDone = false, heart: isHeart = false } = {}) {
+    update(t, m, pose, { introDone = false, heart: isHeart = false, both = null } = {}) {
       const events = [];
       const dt = prevT === null ? 0 : Math.min(0.2, t - prevT);
       prevT = t;
@@ -87,14 +102,34 @@ export function createGestureDetector() {
         events.push(fire(t, { type: 'heart', label: GESTURE_LABELS.heart }));
       }
 
+      // --- Dos puños → abrir las dos manos.
+      if (both === 'fist') {
+        if (!fists || t - fists.last > TWO_GAP) fists = { start: t, last: t };
+        fists.last = t;
+      } else if (fists && (both === 'open' || t - fists.last > TWO_GAP)) {
+        fistsReleased = { dur: fists.last - fists.start, at: fists.last };
+        fists = null;
+      }
+      if (both === 'open' && fistsReleased) {
+        const { dur, at } = fistsReleased;
+        if (t - at <= OPEN_BOTH_WITHIN && dur >= FISTS_MIN && dur <= FISTS_MAX && ready(t)) {
+          events.push(fire(t, { type: 'step', step: 1, label: GESTURE_LABELS[1] }));
+        }
+        fistsReleased = null;
+      }
+      if (fistsReleased && t - fistsReleased.at > OPEN_BOTH_WITHIN) fistsReleased = null;
+
       if (!m) {
         // Sin mano (o con dos): se pierde lo que estuviera a medias con una.
+        if (both !== null || isHeart) lastTwo = t;
         hist = [];
         fist = null;
+        fistReleased = null;
         point = null;
         pinch = null;
         return events;
       }
+      const twoRecently = t - lastTwo < TWO_HANDS_RECENT;
 
       const { x, y } = m.wrist;
       const tx = m.tip.x;
@@ -129,7 +164,10 @@ export function createGestureDetector() {
       }
 
       // --- Puño, para «puño → abrir»: se apunta cuánto duró al soltarlo.
-      if (pose === 'fist') {
+      if (twoRecently) {
+        fist = null;
+        fistReleased = null;
+      } else if (pose === 'fist') {
         if (!fist || t - fist.last > POSE_GAP) fist = { start: t, last: t };
         fist.last = t;
       } else if (fist && (pose === 'open' || t - fist.last > POSE_GAP)) {
@@ -146,12 +184,6 @@ export function createGestureDetector() {
         fistReleased = null;
       }
       if (fistReleased && t - fistReleased.at > OPEN_WITHIN) fistReleased = null;
-
-      // --- Subir la mano abierta (sobre todo en vertical).
-      if (pose === 'open') {
-        const raised = run.find((h) => t - h.t <= RAISE_TIME && h.y - y >= RAISE && h.y - y > 2 * Math.abs(x - h.x));
-        if (raised && ready(t)) events.push(fire(t, { type: 'step', step: 1, label: GESTURE_LABELS[1] }));
-      }
 
       // --- Pellizco quieto ≥ 0,4 s.
       pinch = hold(pinch, pose === 'pinch', t);

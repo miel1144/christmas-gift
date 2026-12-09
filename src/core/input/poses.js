@@ -18,8 +18,23 @@ export const POSE_LABELS = {
   point: 'índice',
   other: 'mano',
   two: 'dos manos',
+  fists: 'dos puños',
+  opens: 'dos manos abiertas',
   heart: 'corazón',
 };
+
+/**
+ * Qué hacen dos manos juntas (sin contar el corazón): 'fist' si las dos son puño,
+ * 'open' si las dos están abiertas, si no 'other'. Para abrir basta con tres dedos
+ * estirados: al soltar los dos puños a la vez el pulgar suele quedarse a medias.
+ */
+export function bothHands(ma, mb, prevA = null, prevB = null) {
+  const pa = classifyPose(ma, prevA), pb = classifyPose(mb, prevB);
+  if (pa === 'fist' && pb === 'fist') return 'fist';
+  const opened = (m, p) => p === 'open' || m.extended.filter(Boolean).length >= 3;
+  if (opened(ma, pa) && opened(mb, pb)) return 'open';
+  return 'other';
+}
 
 const FINGERS = [
   { tip: 8, pip: 6, mcp: 5 }, // índice

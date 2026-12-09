@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { HAND_LINKS, cameraErrorMessage, listCameras, startHandTracker } from '../../core/input/handTracker';
-import { POSE_LABELS, classifyPose, isHeart, measureHand } from '../../core/input/poses';
+import { POSE_LABELS, bothHands, classifyPose, isHeart, measureHand } from '../../core/input/poses';
 import { createGestureDetector } from '../../core/input/gestures';
 
 const CAMERA_KEY = 'cg.camera';
 const STEPS = [
   { gesture: 'puño → abrir', what: 'luz y disco' },
-  { gesture: 'sube la mano abierta', what: 'árbol y estrella' },
+  { gesture: 'dos puños → abrir', what: 'árbol y estrella' },
   { gesture: 'pellizco (pulgar + índice)', what: 'luces y regalos' },
 ];
 
@@ -76,9 +76,10 @@ export default function GestureCamera({ sceneRef, onHeart, onClose }) {
     let pose = null;
     let events;
     if (hands.length >= 2) {
-      // Dos manos: solo cuenta el corazón.
+      // Dos manos: corazón, o dos puños → abrir.
       ctx.heart = isHeart(hands[0], hands[1], aspect, prevPoseRef.current === 'heart');
-      pose = ctx.heart ? 'heart' : 'two';
+      ctx.both = ctx.heart ? 'other' : bothHands(measureHand(hands[0], aspect), measureHand(hands[1], aspect));
+      pose = ctx.heart ? 'heart' : ctx.both === 'fist' ? 'fists' : ctx.both === 'open' ? 'opens' : 'two';
       events = detectorRef.current.update(t, null, null, ctx);
     } else if (hands.length === 1) {
       const m = measureHand(hands[0], aspect);
@@ -230,8 +231,8 @@ function drawHands(canvas, hands, pose) {
   const color =
     pose === 'heart' ? 'hsl(354,80%,65%)'
       : pose === 'pinch' ? 'hsl(44,66%,75%)'
-        : pose === 'fist' ? 'hsl(20,80%,62%)'
-          : pose === 'open' || pose === 'point' ? 'hsl(150,60%,55%)'
+        : pose === 'fist' || pose === 'fists' ? 'hsl(20,80%,62%)'
+          : pose === 'open' || pose === 'opens' || pose === 'point' ? 'hsl(150,60%,55%)'
             : 'rgba(248,250,255,0.8)';
   g.strokeStyle = color;
   g.fillStyle = color;
