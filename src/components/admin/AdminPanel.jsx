@@ -7,7 +7,9 @@ import { useConfirm } from '../ui/useConfirm';
 import AsciiCanvas from '../canvas/AsciiCanvas';
 import { createSnowScene } from '../../core/engine/scenes/snow';
 import TopBar from '../layout/TopBar';
+import Pager, { paginate } from '../ui/Pager';
 
+const PAGE_SIZE = 10;
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
@@ -40,15 +42,27 @@ export default function AdminPanel() {
     load();
   }, [load]);
 
+  // Número de cada fila = orden de alta (la más antigua es la 1). No cambia al
+  // buscar ni al paginar; las salas se listan de la más nueva a la más vieja.
+  const numberedRooms = useMemo(() => (rooms ?? []).map((r, i, all) => ({ ...r, n: all.length - i })), [rooms]);
+  const numberedUsers = useMemo(() => (users ?? []).map((u, i) => ({ ...u, n: i + 1 })), [users]);
+
   const q = query.trim().toLowerCase();
   const shownRooms = useMemo(
-    () => (rooms ?? []).filter((r) => !q || r.name.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q)),
-    [rooms, q]
+    () => numberedRooms.filter((r) => !q || r.name.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q)),
+    [numberedRooms, q]
   );
   const shownUsers = useMemo(
-    () => (users ?? []).filter((u) => !q || u.display_name.toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q)),
-    [users, q]
+    () => numberedUsers.filter((u) => !q || u.display_name.toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q)),
+    [numberedUsers, q]
   );
+
+  // Una página por pestaña; buscar vuelve a la primera.
+  const [pages, setPages] = useState({ rooms: 1, users: 1 });
+  const setPage = (p) => setPages((cur) => ({ ...cur, [tab]: p }));
+  useEffect(() => setPages({ rooms: 1, users: 1 }), [q]);
+  const roomPage = paginate(shownRooms, pages.rooms, PAGE_SIZE);
+  const userPage = paginate(shownUsers, pages.users, PAGE_SIZE);
 
   const run = async (fn, okText) => {
     setBusy(true);
@@ -134,11 +148,12 @@ export default function AdminPanel() {
             <div className="table-wrap">
               <table className="admin-table">
                 <thead>
-                  <tr><th>sala</th><th>dueño</th><th>miembros</th><th>regalos</th><th>creada</th><th><span className="sr-only">acciones</span></th></tr>
+                  <tr><th className="num">#</th><th>sala</th><th>dueño</th><th>miembros</th><th>regalos</th><th>creada</th><th><span className="sr-only">acciones</span></th></tr>
                 </thead>
                 <tbody>
-                  {shownRooms.map((r) => (
+                  {roomPage.items.map((r) => (
                     <tr key={r.id}>
+                      <td data-label="#" className="num cell-n">{r.n}</td>
                       <td data-label="sala" className="cell-title">{r.name} <span className="tag">{r.isPublic ? 'pública' : 'privada'}</span></td>
                       <td data-label="dueño">{r.owner}</td>
                       <td data-label="miembros" className="num">{r.members}</td>
@@ -149,6 +164,7 @@ export default function AdminPanel() {
                   ))}
                 </tbody>
               </table>
+              <Pager {...roomPage} onPage={setPage} label="Páginas de salas" />
             </div>
           ))}
 
@@ -161,11 +177,12 @@ export default function AdminPanel() {
             <div className="table-wrap">
               <table className="admin-table">
                 <thead>
-                  <tr><th>usuario</th><th>email</th><th>rol</th><th>alta</th><th><span className="sr-only">acciones</span></th></tr>
+                  <tr><th className="num">#</th><th>usuario</th><th>email</th><th>rol</th><th>alta</th><th><span className="sr-only">acciones</span></th></tr>
                 </thead>
                 <tbody>
-                  {shownUsers.map((u) => (
+                  {userPage.items.map((u) => (
                     <tr key={u.id}>
+                      <td data-label="#" className="num cell-n">{u.n}</td>
                       <td data-label="usuario" className="cell-title">{u.display_name}{u.id === meId && <span className="muted"> (tú)</span>}</td>
                       <td data-label="email" className="muted cell-email">{u.email}</td>
                       <td data-label="rol">{u.role === 'superadmin' ? <span className="tag new">superadmin</span> : <span className="tag">usuario</span>}</td>
@@ -181,6 +198,7 @@ export default function AdminPanel() {
                   ))}
                 </tbody>
               </table>
+              <Pager {...userPage} onPage={setPage} label="Páginas de usuarios" />
             </div>
           ))}
 

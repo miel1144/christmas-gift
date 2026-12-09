@@ -434,6 +434,11 @@ body {
 .admin-table td { padding: 0.45rem 0.5rem; border-bottom: 1px dashed rgba(248, 250, 255, 0.12); vertical-align: middle; }
 .admin-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .admin-table .nowrap { white-space: nowrap; }
+.admin-table th.num { text-align: right; }
+.admin-table td.cell-n { width: 1%; color: var(--muted); }
+
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 0.8rem; padding-top: 0.6rem; }
+.pager .link:disabled { opacity: 0.35; cursor: default; text-decoration: none; }
 .danger-link { color: var(--fail); }
 .badge-link { border: none; cursor: pointer; font: inherit; font-size: 0.7rem; }
 .badge-link:hover { filter: brightness(1.1); }
@@ -609,4 +614,9 @@ body {
   .admin-table td.cell-actions { justify-content: flex-end; padding-top: 0.35rem; }
   .admin-table td.cell-actions::before { content: none; }
   .admin-table td.cell-actions:empty { display: none; }
+  /* El número va como «#7» encima del nombre, no como una fila más. */
+  .admin-table td.cell-n { display: block; text-align: left; padding: 0; font-size: 0.7rem; }
+  .admin-table td.cell-n::before { content: '#'; font-size: inherit; }
+  /* Paginación: el texto arriba y los dos botones en una fila, en los extremos. */
+  .pager > span { order: -1; flex-basis: 100%; text-align: center; }
 }
